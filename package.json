@@ -1,0 +1,20 @@
+{
+  "name": "forge",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/web",
+    "apps/desktop"
+  ],
+  "scripts": {
+    "web:dev": "npm --workspace @forge/web run dev",
+    "web:build": "npm --workspace @forge/web run build",
+    "desktop:dev": "npm --workspace @forge/desktop run dev",
+    "desktop:build": "npm --workspace @forge/desktop run build",
+    "icons:generate": "node scripts/generate-icons.mjs",
+    "release:check": "cargo test --workspace && npm run web:build && npm run desktop:build"
+  },
+  "dependencies": {
+    "@lucide/vue": "^1.20.0"
+  }
+}

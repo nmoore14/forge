@@ -1,0 +1,25 @@
+[package]
+name = "forge-core"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+axum = { version = "0.7", features = ["ws"] }
+forge-content = { path = "../content" }
+forge-database = { path = "../database" }
+forge-ai = { path = "../ai" }
+forge-analytics = { path = "../analytics" }
+forge-watcher = { path = "../watcher" }
+futures-util = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync"] }
+tower-http = { version = "0.6", features = ["cors"] }
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "forge-backend"
+path = "src/bin/forge-backend.rs"

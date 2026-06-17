@@ -1,0 +1,18 @@
+[workspace]
+members = [
+  "crates/core",
+  "crates/watcher",
+  "crates/runner",
+  "crates/content",
+  "crates/progress",
+  "crates/analytics",
+  "crates/ai",
+  "crates/database",
+]
+exclude = ["apps/desktop/src-tauri"]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+repository = "https://example.com/forge"

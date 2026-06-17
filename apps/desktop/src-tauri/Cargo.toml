@@ -1,0 +1,13 @@
+[package]
+name = "forge-desktop"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+forge-core = { path = "../../../crates/core" }
+tauri = { version = "2", features = [] }
+
