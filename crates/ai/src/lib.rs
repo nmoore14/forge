@@ -3,7 +3,10 @@
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::{error::Error, fmt};
+use std::{error::Error, fmt, time::Duration};
+
+const LOCAL_PROVIDER_TIMEOUT: Duration = Duration::from_secs(45);
+const MAX_PROVIDER_ERROR_BODY_CHARS: usize = 600;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AiRequest {
@@ -124,7 +127,10 @@ impl ConfiguredLocalMentorProvider {
     pub fn new(kind: AiProviderKind) -> Self {
         Self {
             kind,
-            client: reqwest::Client::new(),
+            client: reqwest::Client::builder()
+                .timeout(LOCAL_PROVIDER_TIMEOUT)
+                .build()
+                .expect("local AI provider HTTP client should build"),
         }
     }
 }
@@ -290,7 +296,7 @@ impl fmt::Display for AiProviderError {
                 "AI provider response did not include message content"
             ),
             AiProviderError::ProviderStatus { status, body } => {
-                let detail = body.trim();
+                let detail = truncate_provider_error_body(body.trim());
                 if detail.is_empty() {
                     write!(formatter, "AI provider request failed with HTTP {status}")
                 } else {
@@ -301,7 +307,20 @@ impl fmt::Display for AiProviderError {
                 }
             }
             AiProviderError::Request(error) => {
-                write!(formatter, "AI provider request failed: {error}")
+                if error.is_timeout() {
+                    write!(
+                        formatter,
+                        "AI provider request timed out after {} seconds",
+                        LOCAL_PROVIDER_TIMEOUT.as_secs()
+                    )
+                } else if error.is_connect() {
+                    write!(
+                        formatter,
+                        "AI provider is unreachable; check that the local model server is running and the base URL is correct"
+                    )
+                } else {
+                    write!(formatter, "AI provider request failed: {error}")
+                }
             }
             AiProviderError::UnsupportedProvider(provider) => {
                 write!(
@@ -316,7 +335,7 @@ impl fmt::Display for AiProviderError {
 impl Error for AiProviderError {}
 
 fn mentor_system_prompt() -> &'static str {
-    "You are Forge's AI mentor for systems programming. Be concise, practical, and focused on helping the learner take the next step."
+    "You are Forge's AI mentor for systems programming. Be concise, practical, and focused on helping the learner take the next step. Return one short summary line, then 2-5 short actionable bullets. Do not include markdown headings."
 }
 
 fn mentor_prompt(request: &AiRequest) -> String {
@@ -390,7 +409,9 @@ fn normalize_model_response(
 fn clean_response_line(line: &str) -> String {
     line.trim()
         .trim_start_matches(['-', '*', '•'])
-        .trim_start_matches(|character: char| character.is_ascii_digit() || character == '.')
+        .trim_start_matches(|character: char| {
+            character.is_ascii_digit() || character == '.' || character == ')'
+        })
         .trim()
         .to_string()
 }
@@ -466,18 +487,61 @@ fn recommend_lessons(prompt: &str) -> Vec<String> {
     let lowered = prompt.to_lowercase();
     let mut lessons = Vec::new();
 
+    if lowered.contains("lifetime")
+        || lowered.contains("borrowed value does not live long enough")
+        || lowered.contains("borrow checker")
+    {
+        lessons.push("rust-lifetimes-in-practice".to_string());
+    }
+    if lowered.contains("trait")
+        || lowered.contains("impl")
+        || lowered.contains("dyn")
+        || lowered.contains("boundary")
+    {
+        lessons.push("rust-traits-for-boundaries".to_string());
+    }
     if lowered.contains("borrow") || lowered.contains("ownership") || lowered.contains("move") {
         lessons.push("rust-basics-ownership".to_string());
+    }
+    if lowered.contains("result")
+        || lowered.contains("parse")
+        || lowered.contains("error")
+        || lowered.contains("err(")
+    {
+        lessons.push("rust-error-handling-results".to_string());
+    }
+    if lowered.contains("malloc")
+        || lowered.contains("free")
+        || lowered.contains("leak")
+        || lowered.contains("allocation")
+    {
+        lessons.push("c-dynamic-allocation-cleanup".to_string());
+    }
+    if lowered.contains("struct")
+        || lowered.contains("invariant")
+        || lowered.contains("capacity")
+        || lowered.contains("length")
+    {
+        lessons.push("c-structs-and-invariants".to_string());
     }
     if lowered.contains("pointer")
         || lowered.contains("memory")
         || lowered.contains("segmentation")
         || lowered.contains("null")
     {
-        lessons.push("c-basics-hello-memory".to_string());
+        lessons.push("c-pointers-and-bounds".to_string());
     }
 
+    lessons.dedup();
     lessons
+}
+
+fn truncate_provider_error_body(body: &str) -> String {
+    let mut value = body.chars().take(MAX_PROVIDER_ERROR_BODY_CHARS).collect::<String>();
+    if body.chars().count() > MAX_PROVIDER_ERROR_BODY_CHARS {
+        value.push_str("...");
+    }
+    value
 }
 
 #[cfg(test)]
@@ -530,6 +594,36 @@ mod tests {
             "Ownership means one value controls cleanup."
         );
         assert_eq!(response.guidance.len(), 2);
+    }
+
+    #[test]
+    fn numbered_model_response_is_cleaned() {
+        let response = normalize_model_response(
+            AiProviderKind::LmStudio,
+            &AiRequest {
+                mode: AiMentorMode::Reviewer,
+                prompt: "review trait boundary".into(),
+                workspace_context: None,
+                provider: AiProviderKind::LmStudio,
+                connection: None,
+            },
+            None,
+            "Keep the trait small.\n1) Move filesystem work behind the trait.\n2. Test with an in-memory implementation.",
+        );
+
+        assert_eq!(response.guidance[0], "Move filesystem work behind the trait.");
+        assert_eq!(
+            response.guidance[1],
+            "Test with an in-memory implementation."
+        );
+    }
+
+    #[test]
+    fn recommendations_include_expanded_curriculum() {
+        let lessons = recommend_lessons("malloc leak in struct capacity invariant");
+
+        assert!(lessons.contains(&"c-dynamic-allocation-cleanup".to_string()));
+        assert!(lessons.contains(&"c-structs-and-invariants".to_string()));
     }
 
     #[tokio::test]

@@ -46,7 +46,7 @@ curl -s -X POST http://127.0.0.1:4848/api/ai/mentor \
   -d '{"mode":"debugger","prompt":"borrow of moved value","provider":"mock"}'
 ```
 
-Try a configured Ollama connection shape:
+Try a configured Ollama connection. This contacts the configured Ollama server:
 
 ```sh
 curl -s -X POST http://127.0.0.1:4848/api/ai/mentor \

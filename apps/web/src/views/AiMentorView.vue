@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Bot, CircleAlert, LoaderCircle, Send } from '@lucide/vue';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import type {
   AiMentorMode,
   AiMentorResponse,
@@ -36,11 +36,31 @@ const mode = ref<AiMentorMode>('debugger');
 const prompt = ref('borrow of moved value in my Rust function');
 const workspaceContext = ref('');
 
+const selectedConnection = computed(() => {
+  return props.selectedConnectionId === 'mock'
+    ? null
+    : props.aiConnections.find((item) => item.id === props.selectedConnectionId) ?? null;
+});
+
+const connectionLabel = computed(() => {
+  if (!selectedConnection.value) {
+    return 'Mock mentor';
+  }
+
+  return `${selectedConnection.value.name} · ${selectedConnection.value.provider}`;
+});
+
+const connectionDetail = computed(() => {
+  if (!selectedConnection.value) {
+    return 'Deterministic local guidance; no model server is contacted.';
+  }
+
+  const model = selectedConnection.value.model || 'default model';
+  return `${selectedConnection.value.base_url} · ${model}`;
+});
+
 function ask() {
-  const connection =
-    props.selectedConnectionId === 'mock'
-      ? null
-      : props.aiConnections.find((item) => item.id === props.selectedConnectionId) ?? null;
+  const connection = selectedConnection.value;
   const provider: AiProviderKind = connection?.provider ?? 'mock';
 
   return [mode.value, prompt.value, workspaceContext.value, provider, connection] as const;
@@ -80,6 +100,11 @@ function selectConnection(event: Event) {
             {{ connection.name }} · {{ connection.provider }}
           </option>
         </select>
+      </div>
+
+      <div class="mentor-provider-status">
+        <span>{{ connectionLabel }}</span>
+        <small>{{ connectionDetail }}</small>
       </div>
 
       <label for="mentor-prompt">Question or compiler output</label>

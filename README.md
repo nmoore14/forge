@@ -11,7 +11,7 @@ This repository currently implements Phase 10 of the foundation:
 - Tauri desktop shell.
 - SQLite initial migration.
 - Shared live-event type definitions.
-- Four example lessons, four exercises, and two guided projects spanning
+- Eight example lessons, eight exercises, and four guided projects spanning
   beginner and intermediate C/Rust workflows.
 - Editor-independent workspace opening, language detection, read-only file
   browsing, and text-file preview.
@@ -34,7 +34,7 @@ This repository currently implements Phase 10 of the foundation:
   toolchain commands against the learner's own workspace and reports live output,
   status, and a recent-run history without ever editing source files.
 - AI mentor provider boundary with deterministic mock responses for local
-  development and tests.
+  development and tests, plus Ollama and LM Studio local-provider calls.
 - AI mentor backend endpoint, live AI events, and Vue AI Mentor workbench view.
 - User-configurable Ollama and LM Studio connections for providers running on
   the host machine or another reachable machine.
@@ -219,8 +219,9 @@ steps and installer workflow notes.
   before Forge sends prompts to cloud or local model providers.
 - Ollama and LM Studio connections are stored locally in the frontend and sent
   to the backend with mentor requests. The backend validates local-provider
-  connection shape and preserves the selected provider, while actual provider
-  HTTP calls remain a later provider-client step.
+  connection shape, calls the configured local model server, and normalizes model
+  output into Forge's mentor response shape. Cloud providers remain blocked until
+  credential and privacy controls exist.
 - Analytics are computed from local indexed content and progress rows. The
   report is deliberately deterministic and local-first; richer timing,
   historical attempt, and cohort reporting can build on this later.

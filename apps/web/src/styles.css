@@ -927,17 +927,31 @@ select {
   padding: 0.7rem 0.8rem;
 }
 
+.mentor-provider-status {
+  background: #fffefa;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.7rem 0.8rem;
+}
+
 .mentor-context-status span,
-.mentor-context-status small {
+.mentor-context-status small,
+.mentor-provider-status span,
+.mentor-provider-status small {
   overflow-wrap: anywhere;
 }
 
-.mentor-context-status span {
+.mentor-context-status span,
+.mentor-provider-status span {
   font-size: 0.85rem;
   font-weight: 750;
 }
 
-.mentor-context-status small {
+.mentor-context-status small,
+.mentor-provider-status small {
   color: var(--ink-2);
   font-size: 0.78rem;
 }

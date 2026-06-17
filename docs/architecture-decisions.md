@@ -160,9 +160,9 @@ network.
 The frontend stores these connection records locally and sends the selected
 connection with mentor requests. The backend validates that only Ollama and LM
 Studio use this local-provider connection shape, and it rejects cloud providers
-until credential and privacy controls exist. Actual Ollama and LM Studio HTTP
-client calls should be implemented behind the existing `forge-ai` provider
-trait.
+until credential and privacy controls exist. Ollama and LM Studio HTTP calls run
+behind the existing `forge-ai` provider trait with bounded request timeouts and
+normalized mentor responses.
 
 ## ADR 0021: CLI Parity and Editor Bridge
 

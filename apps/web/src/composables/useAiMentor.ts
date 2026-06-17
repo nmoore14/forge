@@ -27,6 +27,7 @@ export function useAiMentor(backendUrl: Ref<string>) {
         connection
       );
     } catch (error) {
+      response.value = null;
       errorMessage.value = error instanceof Error ? error.message : 'Could not ask mentor';
     } finally {
       isRequesting.value = false;
