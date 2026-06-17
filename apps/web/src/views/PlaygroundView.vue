@@ -29,16 +29,20 @@ const selectedAction = ref('');
 watch(
   () => props.workspace?.root_path,
   (path) => {
-    if (path) {
-      workspacePath.value = path;
-    }
+    workspacePath.value = path ?? '';
   }
 );
+
+const selectedCapability = computed(() => {
+  return props.capabilities.find((entry) => entry.language === selectedLanguage.value) ?? null;
+});
 
 watch(
   () => props.capabilities,
   (capabilities) => {
     if (!capabilities.length) {
+      selectedLanguage.value = '';
+      selectedAction.value = '';
       return;
     }
     if (!capabilities.some((entry) => entry.language === selectedLanguage.value)) {
@@ -49,15 +53,14 @@ watch(
 );
 
 const availableActions = computed(() => {
-  return (
-    props.capabilities.find((entry) => entry.language === selectedLanguage.value)?.actions ?? []
-  );
+  return selectedCapability.value?.actions ?? [];
 });
 
 watch(
-  availableActions,
-  (actions) => {
+  [selectedLanguage, availableActions],
+  ([, actions]) => {
     if (!actions.length) {
+      selectedAction.value = '';
       return;
     }
     if (!actions.some((action) => action.id === selectedAction.value)) {
@@ -66,6 +69,18 @@ watch(
   },
   { immediate: true }
 );
+
+const selectedActionLabel = computed(() => {
+  return availableActions.value.find((action) => action.id === selectedAction.value)?.label ?? '';
+});
+
+const selectionSummary = computed(() => {
+  const pieces = [selectedLanguage.value || 'No language selected'];
+  if (selectedActionLabel.value) {
+    pieces.push(selectedActionLabel.value);
+  }
+  return pieces.join(' · ');
+});
 
 const canRun = computed(() => {
   return (
@@ -93,12 +108,12 @@ function run() {
 </script>
 
 <template>
-  <div class="practice-view playground-view">
-    <section class="practice-index">
+  <div class="playground-view">
+    <section class="playground-index">
       <div class="section-title-row">
         <div>
           <p class="eyebrow">Playground</p>
-          <h2>Experiment</h2>
+          <h2>Run compiler commands</h2>
         </div>
         <button class="secondary-button" type="button" @click="emit('refreshCapabilities')">
           <RefreshCw :size="16" aria-hidden="true" />
@@ -116,50 +131,65 @@ function run() {
         Loading capabilities
       </div>
 
-      <p class="eyebrow playground-label">Language</p>
-      <button
-        v-for="capability in capabilities"
-        :key="capability.language"
-        :class="['lesson-tab', { active: capability.language === selectedLanguage }]"
-        type="button"
-        @click="selectLanguage(capability.language)"
-      >
-        <FlaskConical :size="17" aria-hidden="true" />
-        <span>
-          <strong>{{ capability.language }}</strong>
-          <small>{{ capability.actions.length }} actions</small>
-        </span>
-      </button>
+      <div class="playground-group">
+        <p class="eyebrow playground-label">Language</p>
+        <div v-if="capabilities.length" class="playground-language-grid">
+          <button
+            v-for="capability in capabilities"
+            :key="capability.language"
+            :class="['playground-language-card', { active: capability.language === selectedLanguage }]"
+            type="button"
+            @click="selectLanguage(capability.language)"
+          >
+            <FlaskConical :size="17" aria-hidden="true" />
+            <span>
+              <strong>{{ capability.language }}</strong>
+              <small>{{ capability.actions.length }} actions available</small>
+            </span>
+          </button>
+        </div>
+        <div v-else class="empty-state">
+          <p>No capabilities loaded</p>
+          <span>Refresh after the backend is online to load compiler actions.</span>
+        </div>
+      </div>
 
-      <p class="eyebrow playground-label">Action</p>
-      <div class="playground-segment">
-        <button
-          v-for="action in availableActions"
-          :key="action.id"
-          :class="['playground-chip', { active: action.id === selectedAction }]"
-          type="button"
-          @click="selectAction(action.id)"
-        >
-          {{ action.label }}
-        </button>
+      <div class="playground-group">
+        <p class="eyebrow playground-label">Action</p>
+        <div class="playground-segment">
+          <button
+            v-for="action in availableActions"
+            :key="action.id"
+            :class="['playground-chip', { active: action.id === selectedAction }]"
+            type="button"
+            @click="selectAction(action.id)"
+          >
+            {{ action.label }}
+          </button>
+        </div>
+      </div>
+
+      <div class="playground-group">
+        <p class="eyebrow playground-label">Workspace</p>
+        <label for="playground-workspace">Workspace path</label>
+        <input id="playground-workspace" v-model="workspacePath" type="text" />
       </div>
     </section>
 
-    <article class="practice-reader">
+    <article class="playground-reader">
       <div class="lesson-content">
         <header class="lesson-header">
           <div>
             <p class="eyebrow">Compiler exploration</p>
-            <h2>Scratch experiments in your own workspace</h2>
+            <h2>Run the selected toolchain against your workspace</h2>
           </div>
         </header>
 
         <section class="lesson-section">
           <p>
-            The Playground runs real compiler, runtime, and formatter commands against a workspace
-            you control. Point it at a scratch project, pick a language and an action, and inspect
-            exactly what the toolchain reports. Forge never edits your files &mdash; it only runs the
-            command and shows you the output.
+            The playground runs real compiler, runtime, and formatter commands against the
+            workspace you point it at. Pick a language and action, then inspect the exact command,
+            output, and exit status the toolchain returns.
           </p>
         </section>
 
@@ -181,26 +211,33 @@ function run() {
       </div>
     </article>
 
-    <aside class="validation-panel">
+    <aside class="playground-runner">
       <p class="eyebrow">Run</p>
-      <h2>Execute in your workspace</h2>
-      <label for="playground-workspace">Workspace path</label>
-      <input id="playground-workspace" v-model="workspacePath" type="text" />
+      <h2>Execute selected command</h2>
+      <div class="playground-summary">
+        <span>{{ selectionSummary }}</span>
+        <small>{{ availableActions.length ? `${availableActions.length} actions available` : 'No action selected' }}</small>
+      </div>
       <button type="button" :disabled="!canRun" @click="run">
         <LoaderCircle v-if="isRunning" class="spin" :size="17" aria-hidden="true" />
         <Play v-else :size="17" aria-hidden="true" />
-        Run {{ selectedAction || 'action' }}
+        Run {{ selectedActionLabel || 'action' }}
       </button>
 
-      <section v-if="result" :class="['validation-result', result.status]">
-        <strong>
-          <Terminal :size="15" aria-hidden="true" />
-          {{ result.status }}
-        </strong>
-        <span>{{ result.command }}</span>
-        <pre v-if="result.stdout"><code>{{ result.stdout }}</code></pre>
-        <pre v-if="result.stderr"><code>{{ result.stderr }}</code></pre>
-        <span v-if="!result.stdout && !result.stderr" class="muted">No output produced.</span>
+      <section v-if="result" :class="['playground-result', result.status]">
+        <div class="playground-result-header">
+          <strong>
+            <Terminal :size="15" aria-hidden="true" />
+            {{ result.status }}
+          </strong>
+          <span v-if="result.exit_code !== null">Exit code {{ result.exit_code }}</span>
+        </div>
+        <span class="playground-command">{{ result.command }}</span>
+        <div class="playground-result-body">
+          <pre v-if="result.stdout"><code>{{ result.stdout }}</code></pre>
+          <pre v-if="result.stderr"><code>{{ result.stderr }}</code></pre>
+          <span v-if="!result.stdout && !result.stderr" class="muted">No output produced.</span>
+        </div>
       </section>
     </aside>
   </div>

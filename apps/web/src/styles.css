@@ -288,7 +288,9 @@ select {
 .lesson-reader,
 .practice-index,
 .practice-reader,
-.validation-panel {
+.validation-panel,
+.playground-index,
+.playground-runner {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -387,6 +389,61 @@ select {
   margin-top: 0.85rem;
 }
 
+.playground-group {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.playground-index,
+.playground-runner {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1.25rem;
+  position: sticky;
+  top: 1rem;
+}
+
+.playground-index {
+  align-content: start;
+}
+
+.playground-runner {
+  align-content: start;
+}
+
+.playground-language-grid {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.playground-language-card {
+  align-items: center;
+  background: #fffefa;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  justify-content: flex-start;
+  min-height: 4rem;
+  padding: 0.7rem 0.8rem;
+  text-align: left;
+  width: 100%;
+}
+
+.playground-language-card span {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.playground-language-card small {
+  color: var(--ink-2);
+  text-transform: uppercase;
+}
+
+.playground-language-card.active,
+.playground-language-card:hover {
+  background: rgba(35, 123, 114, 0.08);
+  border-color: rgba(35, 123, 114, 0.28);
+}
+
 .playground-segment {
   display: flex;
   flex-wrap: wrap;
@@ -394,24 +451,112 @@ select {
 }
 
 .playground-chip {
-  background: var(--surface-2, #1b1f2a);
-  border: 1px solid var(--border, #2a2f3a);
+  background: #fffefa;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  color: inherit;
+  color: var(--ink);
   cursor: pointer;
   font-size: 0.8rem;
+  font-weight: 700;
   padding: 0.35rem 0.8rem;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .playground-chip:hover {
-  border-color: var(--accent, #6c8cff);
+  background: rgba(35, 123, 114, 0.08);
+  border-color: rgba(35, 123, 114, 0.28);
 }
 
 .playground-chip.active {
-  background: var(--accent, #6c8cff);
-  border-color: var(--accent, #6c8cff);
-  color: #0b0d12;
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fffdf7;
+}
+
+.playground-reader {
+  min-width: 0;
+}
+
+.playground-reader .lesson-content {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  padding: 1.25rem;
+}
+
+.playground-reader .lesson-section:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.playground-summary {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.75rem;
+}
+
+.playground-summary span {
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.playground-summary small {
+  color: var(--ink-2);
+  font-size: 0.78rem;
+}
+
+.playground-result {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.85rem;
+}
+
+.playground-result.passed {
+  background: rgba(63, 143, 99, 0.12);
+  border-color: rgba(63, 143, 99, 0.28);
+}
+
+.playground-result.failed {
+  background: rgba(185, 76, 66, 0.12);
+  border-color: rgba(185, 76, 66, 0.28);
+}
+
+.playground-result.cancelled {
+  background: rgba(180, 180, 180, 0.16);
+  border-color: rgba(180, 180, 180, 0.28);
+}
+
+.playground-result-header {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+}
+
+.playground-result-header strong {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.35rem;
+  text-transform: uppercase;
+}
+
+.playground-result-header span,
+.playground-command {
+  color: var(--ink-2);
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.playground-result-body {
+  display: grid;
+  gap: 0.5rem;
 }
 
 .run-badge {
@@ -458,6 +603,10 @@ select {
 }
 
 .playground-view {
+  align-items: start;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 280px minmax(0, 1fr) 300px;
   margin-top: 0;
 }
 
@@ -1390,6 +1539,7 @@ label {
 @media (max-width: 1350px) {
   .practice-view,
   .build-view,
+  .playground-view,
   .ai-view,
   .analytics-grid,
   .workspace-browser,
@@ -1399,6 +1549,8 @@ label {
 
   .practice-index,
   .validation-panel,
+  .playground-index,
+  .playground-runner,
   .workspace-file-list {
     position: static;
   }
@@ -1425,6 +1577,7 @@ label {
   .module-list,
   .learn-view,
   .practice-view,
+  .playground-view,
   .exercise-split {
     grid-template-columns: 1fr;
   }
@@ -1435,7 +1588,9 @@ label {
 
   .learn-index,
   .practice-index,
-  .validation-panel {
+  .validation-panel,
+  .playground-index,
+  .playground-runner {
     position: static;
   }
 
