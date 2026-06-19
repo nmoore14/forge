@@ -64,6 +64,35 @@ Try the Phase 9 analytics report endpoint:
 curl -s http://127.0.0.1:4848/api/analytics/report
 ```
 
+Run the Phase 11 CLI against the local backend:
+
+```sh
+cargo run -p forge-cli --bin forge -- health
+cargo run -p forge-cli --bin forge -- content lessons
+cargo run -p forge-cli --bin forge -- analytics report
+```
+
+Run the AI mentor from the CLI:
+
+```sh
+cargo run -p forge-cli --bin forge -- ai mentor reviewer "Review this workspace" --workspace /path/to/workspace
+```
+
+Watch a workspace and produce a new mentor response after file save events:
+
+```sh
+cargo run -p forge-cli --bin forge -- ai mentor reviewer --workspace /path/to/workspace --watch
+```
+
+Use JSON output for scripts:
+
+```sh
+cargo run -p forge-cli --bin forge -- --format json content exercises
+```
+
+Point the CLI at a non-default backend with either `--backend <url>` or the
+`FORGE_BACKEND_URL` environment variable.
+
 Open a workspace from the CLI:
 
 ```sh
@@ -138,8 +167,16 @@ npm run release:check
 
 ## Phase Boundaries
 
-Phase 10 adds Tauri packaging metadata, bundle resources, generated desktop
-icons, a release checklist, and a manual multi-platform release workflow.
+Phase 11 adds the user-facing `forge` CLI for workspace, content, validation,
+project acceptance, playground, AI mentor, analytics, and trace workflows. It
+uses the same local backend as the web and desktop UI and supports human output
+plus JSON output for scripts.
+
+Phase 12 starts the editor bridge in the CLI. Neovim is the first adapter:
+`forge editor neovim insert` previews Forge-generated guidance by default and
+can apply at the active Neovim cursor only when `--apply` is provided. Zed is
+next, followed by VS Code.
+
 Signing, notarization, automatic updates, and public publishing remain out of
 scope.
 

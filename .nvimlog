@@ -1,0 +1,3 @@
+WRN 2026-06-19T15:23:32.582 ?.71630    server_start:199: Failed to start server: operation not permitted: /var/folders/qp/xscxqw1s5nq5tv4bwqqz4h240000gn/T/nvim.nickmoore/iNlO6f/nvim.71630.0
+WRN 2026-06-19T15:23:32.598 ?.71631    server_start:199: Failed to start server: operation not permitted: /var/folders/qp/xscxqw1s5nq5tv4bwqqz4h240000gn/T/nvim.nickmoore/jeqE2g/nvim.71631.0
+WRN 2026-06-19T15:23:32.620 ?.71629    server_start:199: Failed to start server: operation not permitted: /var/folders/qp/xscxqw1s5nq5tv4bwqqz4h240000gn/T/nvim.nickmoore/rrZTFO/Nmoore.71629.0

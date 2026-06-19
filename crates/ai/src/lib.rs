@@ -7,6 +7,7 @@ use std::{error::Error, fmt, time::Duration};
 
 const LOCAL_PROVIDER_TIMEOUT: Duration = Duration::from_secs(45);
 const MAX_PROVIDER_ERROR_BODY_CHARS: usize = 600;
+const GIT_DIFF_REVIEW_TAG: &str = "[forge:git-diff-review]";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AiRequest {
@@ -93,6 +94,13 @@ impl AiProvider for MockMentorProvider {
         .to_string();
 
         let mut guidance = guidance_for_mode(&request.mode, &request.prompt);
+        if request.mode == AiMentorMode::Reviewer && request.prompt.contains(GIT_DIFF_REVIEW_TAG) {
+            guidance.insert(
+                0,
+                "INLINE: L1 | Inspect the added code's ownership and error paths before relying on it."
+                    .to_string(),
+            );
+        }
         if request
             .workspace_context
             .as_deref()
@@ -366,9 +374,15 @@ fn mentor_prompt(request: &AiRequest) -> String {
         prompt.push_str("\n\nWorkspace context:\n");
         prompt.push_str(context);
     }
-    prompt.push_str(
-        "\n\nRespond with one short summary line followed by 2-5 actionable guidance bullets.",
-    );
+    if request.mode == AiMentorMode::Reviewer && request.prompt.contains(GIT_DIFF_REVIEW_TAG) {
+        prompt.push_str(
+            "\n\nRespond with one short summary line followed by 2-5 actionable guidance bullets. The first bullet must begin exactly with `INLINE: L<new-file-line-number> | ` and be the single most relevant comment for an added or modified line in the diff. Use the new-file line number from the diff hunk. The remaining bullets may cover other findings.",
+        );
+    } else {
+        prompt.push_str(
+            "\n\nRespond with one short summary line followed by 2-5 actionable guidance bullets.",
+        );
+    }
     prompt
 }
 

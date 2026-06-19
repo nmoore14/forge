@@ -8,6 +8,7 @@ members = [
   "crates/analytics",
   "crates/ai",
   "crates/database",
+  "crates/cli",
 ]
 exclude = ["apps/desktop/src-tauri"]
 resolver = "2"

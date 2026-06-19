@@ -64,6 +64,6 @@ Task 39: Scriptable output formats for humans and tools
 ## Phase 12: Editor Bridge
 Task 40: Editor adapter interface
 Task 41: Neovim adapter
-Task 42: VS Code adapter
-Task 43: Zed adapter
+Task 42: Zed adapter
+Task 43: VS Code adapter
 Task 44: Safe insertion workflow for comments, hints, TODOs, and explanation lines

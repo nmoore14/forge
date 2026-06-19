@@ -4,7 +4,8 @@ Forge is a desktop-first learning companion for C and Rust. It is not an IDE:
 learners keep writing code in their own editor while Forge watches a workspace,
 runs compilers and tests, and presents live educational feedback.
 
-This repository currently implements Phase 10 of the foundation:
+This repository currently implements Phase 12 of the foundation, with the
+editor bridge started through the Forge CLI:
 
 - Rust workspace with clean crate boundaries.
 - Vue 3 + TypeScript web frontend.
@@ -44,6 +45,11 @@ This repository currently implements Phase 10 of the foundation:
   analytics.
 - Tauri release packaging metadata, bundle resources, desktop icons, release
   checklist, and manual multi-platform release workflow.
+- Forge CLI with workspace, content, validation, project acceptance, playground,
+  AI mentor, analytics, and live trace commands.
+- Human-readable and JSON CLI output modes for terminal use and scripts.
+- Initial editor bridge command surface, focused on Neovim insertion previews
+  and explicit cursor insertion into a running Neovim server.
 
 ## Repository Layout
 
@@ -61,6 +67,7 @@ forge/
     analytics/      Local learning metrics boundary
     ai/             AI mentor provider boundary
     database/       SQLite connection, migrations, and repositories
+    cli/            User-facing command-line workflows
   content/
     lessons/        Markdown lesson content
     exercises/      Markdown exercise content
@@ -70,17 +77,71 @@ forge/
   docs/             Development and architecture notes
 ```
 
-## Planned CLI and Editor Bridge
+## Forge CLI
 
-Forge should eventually include a first-class CLI with parity for the desktop UI
-workflows: workspace management, content browsing, validation, project
-acceptance, AI mentor requests, analytics, and live trace streaming.
+Forge includes a first-class CLI with parity for the desktop UI workflows:
+workspace management, content browsing, validation, project acceptance, AI
+mentor requests, analytics, playground runs, and live trace streaming. Start the
+backend first, then run CLI commands against the default local backend:
 
-The CLI is also the planned home for editor bridge integrations. Adapters for
-Neovim, VS Code, and Zed may insert Forge-generated lines into the user's active
-editor buffer, such as hints, TODO follow-ups, compiler explanations, review
-notes, and lesson links. Insertions should be explicit, previewable where
-possible, and undo-friendly. Forge still does not embed or replace an editor.
+```sh
+cargo run -p forge-cli --bin forge -- health
+cargo run -p forge-cli --bin forge -- content lessons
+cargo run -p forge-cli --bin forge -- workspace open /path/to/workspace
+cargo run -p forge-cli --bin forge -- validate exercise rust-sum-even /path/to/workspace
+cargo run -p forge-cli --bin forge -- analytics report
+```
+
+Run the AI mentor once:
+
+```sh
+cargo run -p forge-cli --bin forge -- ai mentor reviewer "Review this workspace" --workspace /path/to/workspace
+```
+
+Watch a workspace and generate a fresh AI reaction after each file save:
+
+```sh
+cargo run -p forge-cli --bin forge -- ai mentor reviewer --workspace /path/to/workspace --watch
+```
+
+Use `--format json` for scriptable output:
+
+```sh
+cargo run -p forge-cli --bin forge -- --format json content exercises
+```
+
+Set `FORGE_BACKEND_URL` or pass `--backend <url>` when the backend is not at
+`http://127.0.0.1:4848`.
+
+## Editor Bridge
+
+The CLI is the home for editor bridge integrations. Phase 12 starts with
+Neovim, followed by Zed and then VS Code. Bridge insertions are explicit,
+previewable by default, and undo-friendly in the target editor where possible.
+Forge still does not embed or replace an editor.
+
+Preview a Neovim insertion payload:
+
+```sh
+cargo run -p forge-cli --bin forge -- editor neovim insert --kind todo --text "Re-run the failing bounds test"
+```
+
+Apply the payload at the active Neovim cursor by passing a server address, or by
+running from an environment with `NVIM_LISTEN_ADDRESS` set:
+
+```sh
+cargo run -p forge-cli --bin forge -- editor neovim insert --kind hint --text "Check the ownership transfer here" --server /tmp/nvim.sock --apply
+```
+
+`editor zed` and `editor vscode` commands are reserved in the CLI and currently
+return explicit not-implemented errors when `--apply` is requested.
+
+### Neovim reactions
+
+The Neovim module in [`editors/neovim`](editors/neovim) can request AI mentor
+reactions directly from Neovim. It provides `:ForgeReact [tutor|reviewer|debugger|architect]`
+for an immediate reaction to the current file and `:ForgeWatch [type]` for an
+asynchronous reaction after each save. See its [setup and command reference](editors/neovim/README.md).
 
 ## Run the Backend
 
@@ -171,8 +232,8 @@ npm run desktop:dev
 ```
 
 The Tauri shell launches the Vue frontend and exposes a minimal backend status
-command. Real cloud/local AI provider calls, signing/notarization, and automatic
-updates remain intentionally out of scope for Phase 10.
+command. Cloud AI provider calls, signing/notarization, and automatic updates
+remain intentionally out of scope for Phase 12.
 
 Build a production desktop bundle:
 
@@ -192,8 +253,8 @@ steps and installer workflow notes.
 ## Major Decisions
 
 - Forge remains editor-independent and does not include a code editor.
-- Future CLI/editor bridge support may insert guidance into Neovim, VS Code,
-  and Zed by explicit user request, while preserving editor independence.
+- Editor bridge support starts with Neovim, then Zed, then VS Code. Insertions
+  require explicit user request and preserve editor independence.
 - Rust backend crates are split by product responsibility instead of UI route.
 - Tauri is kept outside the Rust workspace so core backend crates can be tested
   without desktop dependencies.
@@ -228,3 +289,5 @@ steps and installer workflow notes.
 - Release packaging is Tauri-first. The web app, content files, and database
   migrations are bundled as desktop resources, while signing/notarization and
   automatic updates remain explicit future release tasks.
+- The Forge CLI talks to the same local backend as the UI and supports
+  human-readable output by default plus `--format json` for automation.
